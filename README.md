@@ -1,40 +1,46 @@
 # WordPress Docker Stack
 
-A local WordPress for building a theme and a plugin. One command starts it. It is for development on your own machine, not for production.
+Run WordPress on your computer to build a theme and a plugin. The stack includes a database and a local email inbox. Use it for development only.
 
 ![Docker runs WordPress, MariaDB, WP-CLI and Mailpit. The theme folder, the plugin folder and wp-content are mounted into WordPress.](docs/three-parts.svg)
 
-## The three parts
+## How the folders fit together
 
-| Part | Folder | What it holds |
+| Part | Folder | Purpose |
 | --- | --- | --- |
-| 1. The stack | `compose.yaml`, `scripts/` | WordPress (the official image), MariaDB, WP-CLI and Mailpit. WordPress core lives in a Docker volume and never goes in git. |
-| 2. The theme | `theme/` | What the site looks like. It starts as a three-file starter theme. |
-| 3. The plugin | `plugin/` | Data, settings and API routes. It starts as one REST route. |
+| Stack | `compose.yaml`, `scripts/` | Runs the official WordPress image, MariaDB, WP-CLI and Mailpit. |
+| Theme | `theme/` | Controls the site appearance. Includes a three-file starter theme. |
+| Plugin | `plugin/` | Adds functionality. Includes a starter plugin with one REST route. |
 
-`wp-content/` holds everything you did not write: third-party plugins and themes, and uploads. Git ignores what is in it.
+WordPress core and the database live in Docker volumes, which are storage managed by Docker. They do not go into Git.
 
-## Start
+`wp-content/` holds third-party themes, plugins and uploads. Git ignores these files. Your own theme and plugin can stay in separate repositories.
 
-You need Docker.
+## Start a new site
+
+Install Docker with Docker Compose support. Run these commands from this repository folder:
 
 ```sh
 cp .env.example .env     # optional: every value has a default
 bash scripts/setup.sh
 ```
 
-- Site: <http://localhost:8080>
-- Admin: <http://localhost:8080/wp-admin/>, **admin / password** (local only)
-- Mail inbox: <http://localhost:8025>
-- The plugin's route: <http://localhost:8080/wp-json/starter/v1/ping>
+The script starts the containers and installs WordPress. It enables readable page addresses and activates the starter theme and plugin. A second run keeps the existing site.
 
-`setup.sh` installs WordPress, turns on pretty permalinks, and activates the starter theme and plugin. You can run it again: it does not reinstall or reset anything.
+| Service | Address |
+| --- | --- |
+| Site | <http://localhost:8080> |
+| WordPress admin | <http://localhost:8080/wp-admin/> |
+| Email inbox | <http://localhost:8025> |
+| Starter plugin route | <http://localhost:8080/wp-json/starter/v1/ping> |
 
-## Build your own theme and plugin
+The default admin login is `admin` with password `password`. Use these credentials only on your computer. An imported site keeps its own users and passwords.
 
-Edit `theme/` and `plugin/` in place. WordPress reads the files directly, so a change shows on the next page load.
+## Use your own theme and plugin
 
-If your code lives in its own repository, point the stack at it in `.env`:
+Edit `theme/` and `plugin/` directly. WordPress reads these files on each page load.
+
+If your code lives elsewhere, set its paths in `.env`:
 
 ```sh
 THEME_DIR=../my-theme
@@ -43,42 +49,56 @@ PLUGIN_DIR=../my-plugin
 PLUGIN_SLUG=my-plugin
 ```
 
-The slug is the folder name WordPress sees. To mount more than one theme or plugin, copy `compose.override.example.yaml` to `compose.override.yaml`.
+The slug is the folder name that WordPress sees. If you change these paths, run `bash scripts/setup.sh` again to apply the mounts. An existing site keeps its active theme and plugins.
+
+To mount additional themes or plugins, copy `compose.override.example.yaml` to `compose.override.yaml`. Edit that copy with the additional paths.
 
 ## Copy an existing site
 
-To run a copy of a site that already exists, you need three things from it: a database dump, its `plugins` folder and its `uploads` folder.
+Get a database dump, the theme, the plugins and the uploads from the source site. A database dump is a file that contains the database tables.
 
-1. Put the plugins in `wp-content/plugins/` and the uploads in `wp-content/uploads/`.
-2. Set the versions in `.env` to match the site: `WORDPRESS_TAG` and `WP_CLI_TAG`, with the same PHP version in both. Do this before the first start. WordPress core is copied into a Docker volume once, so a new tag after that changes PHP but not WordPress. To change WordPress later, run `bash scripts/reset.sh DELETE` first.
-3. Load the database:
+Set the theme paths as described above. Put third-party plugins in `wp-content/plugins/` and uploads in `wp-content/uploads/`.
+
+Before the first start, set `WORDPRESS_TAG` and `WP_CLI_TAG` in `.env` to match the source site. Both tags must use the same PHP version.
+
+WordPress copies its core files into a volume on the first start. Changing the image tag later changes PHP, but it does not replace those core files.
+
+If you need to replace the core volume, first export any local database that you need to keep. Then run `bash scripts/reset.sh DELETE`. This deletes the local database as well as WordPress core.
+
+Before you import, make sure that the dump uses the table prefix in `WP_TABLE_PREFIX`. The default is `wp_`. If the prefix differs, the script names the imported options tables so you can correct it and import again.
+
+Run the import from this repository folder:
 
 ```sh
 bash scripts/import.sh path/to/dump.sql.gz
 ```
 
-`import.sh` empties the local database, loads the dump, then rewrites the old site address to your local one. The site keeps the theme and plugins its database names, and its own admin users. If the dump uses a table prefix other than `wp_`, the script tells you which one to set.
+The import deletes the local database, loads the dump and replaces the source site address with the local address. It preserves the imported users and active theme and plugins. It accepts plain `.sql` and gzipped dumps.
 
-⚠️ A database dump can hold personal data. Keep dumps in `dumps/` or in the repository root: git ignores `dumps/` and, in the root, `*.sql`, `*.sql.*`, `*.gz` and `*.zip`. Never commit one.
+Keep dumps in `dumps/` or the repository root. Git ignores `dumps/` and root files that match `*.sql`, `*.sql.*`, `*.gz` or `*.zip`. Do not commit a dump. It can contain personal data.
 
-⚠️ A copied site can bring its own mail plugin and its live mail settings. A plugin that sends through a provider's own service does not pass through Mailpit, so it can reach real people. Before you test anything that sends mail, look at the active plugins and switch mail plugins off: `docker compose run --rm cli plugin deactivate <name>`.
+Before testing email, inspect the imported mail plugins and their configuration. Mailpit catches WordPress mail, but a plugin that calls an external email service can still send to real people. Disable those plugins with `docker compose run --rm cli plugin deactivate <name>`.
 
-## Commands
+## Common commands
+
+Run these commands from the repository folder:
 
 ```sh
-docker compose ps                              # what is running
-docker compose logs --tail=50 wordpress        # WordPress and PHP errors
-docker compose run --rm cli plugin list        # any WP-CLI command
+docker compose ps                              # list running containers
+docker compose logs --tail=50 wordpress        # read WordPress and PHP logs
+docker compose run --rm cli plugin list        # run a WP-CLI command
 mkdir -p dumps && docker compose run --rm -T cli db export - > dumps/local.sql
-docker compose stop                            # stop, keep everything
+docker compose stop                            # stop containers and keep data
 bash scripts/reset.sh DELETE                   # delete the database and WordPress core
 ```
 
-`reset.sh` leaves `theme/`, `plugin/` and `wp-content/` alone.
+WP-CLI runs WordPress commands without a browser. The export command saves the local database to `dumps/local.sql`.
+
+The reset command deletes the containers and their database and core volumes. It keeps `theme/`, `plugin/` and `wp-content/`.
 
 ## Run two sites at once
 
-Clone the repository twice, and give each copy its own name and ports in `.env`:
+Use a separate copy of this repository for each site. Give each copy a unique project name and ports in `.env`:
 
 ```sh
 COMPOSE_PROJECT_NAME=second-site
@@ -86,17 +106,32 @@ WP_PORT=8081
 MAIL_PORT=8026
 ```
 
-## Email
+The project name separates the containers and volumes. The ports give each site and email inbox a different local address.
 
-Every email sent through WordPress's own mailer goes to Mailpit, not to a real inbox. `mu-plugins/local-mail.php` does this. A plugin that sends mail another way is not caught: see the warning under [Copy an existing site](#copy-an-existing-site).
+## Email and scheduled tasks
 
-## Known limits
+`mu-plugins/local-mail.php` sends mail from the WordPress mailer to Mailpit. Plugins that use an external email service bypass this rule. See [Copy an existing site](#copy-an-existing-site) before testing an imported site.
 
-- **Linux is not tested.** The stack was built and run on macOS. On Linux the containers write files as user 33, and your folders belong to you. If WordPress cannot write to `wp-content/`, run `sudo chown -R 33:33 wp-content`.
-- **Scheduled tasks do not run on their own.** WordPress starts them by calling its own address, and inside the container nothing answers on `localhost:8080`. Run the due ones by hand: `docker compose run --rm cli cron event run --due-now`. Site Health shows a loopback error for the same reason.
-- **WordPress writes into `wp-content/` on the first start:** its default themes and two plugins. If `WP_CONTENT_DIR` points at a folder someone gave you, it writes there too.
-- **`.env` is read as a shell file** by the scripts. Put quotes around a value that has a space.
+Scheduled tasks do not run automatically with the default local address. Inside the WordPress container, `localhost:8080` does not reach the site. Site Health reports the same issue as a loopback error.
 
-## Not for production
+Run due tasks from the repository folder:
 
-The ports listen on your own machine only, the passwords are fixed, and there is no HTTPS. Before 2026 this repository held an nginx, Let's Encrypt and MySQL 5.7 set-up for hosting; that version is in the git history.
+```sh
+docker compose run --rm cli cron event run --due-now
+```
+
+## Platform and configuration limits
+
+The stack was tested on macOS with Docker Desktop. Linux is not tested. The containers write files as user 33, while your local folders belong to your user.
+
+On Linux, if WordPress cannot write to `wp-content/`, run `sudo chown -R 33:33 wp-content`. This changes the ownership of that folder and its contents.
+
+WordPress adds its default themes and two plugins to `wp-content/` on the first start. If `WP_CONTENT_DIR` points to an imported folder, WordPress also writes there.
+
+The scripts read `.env` as shell code. Use a trusted local file. Put single quotes around values that contain spaces or literal dollar signs.
+
+## Development only
+
+The ports listen only on your computer. The default passwords are fixed, and the stack does not provide HTTPS.
+
+Before 2026, this repository contained a hosting setup with nginx, Let's Encrypt and MySQL 5.7. That version remains in Git history.
