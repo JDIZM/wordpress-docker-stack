@@ -122,6 +122,10 @@ docker compose run --rm cli cron event run --due-now
 
 ## Platform and configuration limits
 
+WordPress requests `256M` of PHP memory by default. If a theme or plugin needs more, set
+`WP_MEMORY_LIMIT=384M` in `.env` and run `docker compose up -d wordpress`. Check the
+WordPress setting with `docker compose run --rm cli eval 'echo WP_MEMORY_LIMIT, PHP_EOL;'`.
+
 The stack was tested on macOS with Docker Desktop. Linux is not tested. The containers write files as user 33, while your local folders belong to your user.
 
 On Linux, if WordPress cannot write to `wp-content/`, run `sudo chown -R 33:33 wp-content`. This changes the ownership of that folder and its contents.
