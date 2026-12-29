@@ -33,7 +33,7 @@ bash scripts/setup.sh
 
 The script starts the containers and installs WordPress. It turns on readable page addresses, the starter theme and the starter plugin. When it finishes, it prints the addresses. The first run also downloads the Docker images. You can run the script again: it keeps the existing site.
 
-If a port is in use, set another `WP_PORT` or `MAIL_PORT` in `.env`.
+If a port is in use, set another `WP_PORT` or `MAIL_PORT` in `.env` before the first run.
 
 | Service | Address |
 | --- | --- |
