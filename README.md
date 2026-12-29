@@ -1,6 +1,14 @@
+<img src="docs/logo.svg" alt="" width="96">
+
+<sub>The logo shows your theme and your plugin, side by side in one holder.</sub>
+
 # WordPress Docker Stack
 
-Run WordPress on your computer to build a theme and a plugin. The stack includes a database and a local email inbox. Use it for development only.
+Run WordPress on your own computer to build a theme or a plugin. One script starts the site, a database and a local email inbox, then turns on a starter theme and a starter plugin.
+
+It is for WordPress developers who use Docker. You do not need PHP or MySQL on your computer. You can also [copy an existing site](#copy-an-existing-site) into it.
+
+**Status:** public, and tested on macOS only. Use it for development, not to host a site.
 
 ![Docker runs WordPress, MariaDB, WP-CLI and Mailpit. The theme folder, the plugin folder and wp-content are mounted into WordPress.](docs/three-parts.svg)
 
@@ -18,14 +26,18 @@ WordPress core and the database live in Docker volumes, which are storage manage
 
 ## Start a new site
 
-Install Docker with Docker Compose support. Run these commands from this repository folder:
+You need Git and Docker with Docker Compose. Make sure that Docker is running, and that ports 8080 and 8025 are free.
 
 ```sh
+git clone https://github.com/JDIZM/wordpress-docker-stack.git
+cd wordpress-docker-stack
 cp .env.example .env     # optional: every value has a default
 bash scripts/setup.sh
 ```
 
-The script starts the containers and installs WordPress. It enables readable page addresses and activates the starter theme and plugin. A second run keeps the existing site.
+The script starts the containers and installs WordPress. It turns on readable page addresses, the starter theme and the starter plugin. When it finishes, it prints the addresses. The first run also downloads the Docker images. You can run the script again: it keeps the existing site.
+
+If a port is in use, set another `WP_PORT` or `MAIL_PORT` in `.env` before the first run.
 
 | Service | Address |
 | --- | --- |
@@ -126,7 +138,7 @@ WordPress requests `256M` of PHP memory by default. If a theme or plugin needs m
 `WP_MEMORY_LIMIT=384M` in `.env` and run `docker compose up -d wordpress`. Check the
 WordPress setting with `docker compose run --rm cli eval 'echo WP_MEMORY_LIMIT, PHP_EOL;'`.
 
-The stack was tested on macOS with Docker Desktop. Linux is not tested. The containers write files as user 33, while your local folders belong to your user.
+The stack was tested on macOS, with Docker Desktop and with OrbStack. Linux is not tested. The containers write files as user 33, while your local folders belong to your user.
 
 On Linux, if WordPress cannot write to `wp-content/`, run `sudo chown -R 33:33 wp-content`. This changes the ownership of that folder and its contents.
 
@@ -139,3 +151,7 @@ The scripts read `.env` as shell code. Use a trusted local file. Put single quot
 The ports listen only on your computer. The default passwords are fixed, and the stack does not provide HTTPS.
 
 Before 2026, this repository contained a hosting setup with nginx, Let's Encrypt and MySQL 5.7. That version remains in Git history.
+
+## Licence
+
+This repository has no licence file yet.

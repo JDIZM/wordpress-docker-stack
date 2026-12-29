@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WordPress Docker Stack">
+  <rect width="64" height="64" fill="#1a1a1d" rx="13"/>
+  <path fill="none" stroke="#fafafa" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M10 37v11a5 5 0 0 0 5 5h34a5 5 0 0 0 5-5V37"/>
+  <path fill="#ffc832" d="M17 22h13a1.5 1.5 0 0 1 1.500 1.500V45h-16V23.500A1.500 1.500 0 0 1 17 22z"/>
+  <path fill="#e85b46" d="M37 12h3.500v10H44V12h3.500v10H49v23H35V22h2z"/>
+</svg>
