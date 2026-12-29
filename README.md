@@ -1,3 +1,7 @@
+<img src="docs/logo.svg" alt="" width="96">
+
+<sub>The logo shows your theme and your plugin, side by side in one holder.</sub>
+
 # WordPress Docker Stack
 
 Run WordPress on your own computer to build a theme or a plugin. One script starts the site, a database and a local email inbox, then turns on a starter theme and a starter plugin.
