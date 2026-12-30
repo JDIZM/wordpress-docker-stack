@@ -154,4 +154,4 @@ Before 2026, this repository contained a hosting setup with nginx, Let's Encrypt
 
 ## Licence
 
-This repository has no licence file yet.
+GPL-2.0-or-later, the same licence as WordPress. See [LICENSE](LICENSE).
